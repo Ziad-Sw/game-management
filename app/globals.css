@@ -1,13 +1,48 @@
 @import "tailwindcss";
 @config "../tailwind.config.ts";
 
+:root {
+  color-scheme: dark;
+  --color-surface-page: 26 28 35;      /* #1A1C23 */
+  --color-surface-card: 37 40 48;      /* #252830 */
+  --color-primary: 0 174 255;          /* #00AEFF */
+  --color-foreground: 255 255 255;     /* #FFFFFF */
+  --color-foreground-muted: 160 163 172; /* #A0A3AC */
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --color-surface-page: 244 246 250;   /* #F4F6FA */
+  --color-surface-card: 255 255 255;   /* #FFFFFF */
+  --color-primary: 0 119 179;          /* #0077B3 (WCAG AA on #FFFFFF & #F4F6FA) */
+  --color-foreground: 26 28 35;        /* #1A1C23 */
+  --color-foreground-muted: 90 96 112; /* #5A6070 */
+}
+
 body {
   font-family: var(--font-ibm-plex-arabic), sans-serif;
 }
 
+/* Theme toggle icon visibility driven by html[data-theme] to avoid hydration mismatch */
+.theme-icon-sun {
+  display: block;
+}
+
+.theme-icon-moon {
+  display: none;
+}
+
+[data-theme="light"] .theme-icon-sun {
+  display: none;
+}
+
+[data-theme="light"] .theme-icon-moon {
+  display: block;
+}
+
 .scrollbar-dark {
   scrollbar-width: thin;
-  scrollbar-color: #252830 #1A1C23;
+  scrollbar-color: rgb(var(--color-surface-card)) rgb(var(--color-surface-page));
 }
 
 .scrollbar-dark::-webkit-scrollbar {
@@ -15,14 +50,14 @@ body {
 }
 
 .scrollbar-dark::-webkit-scrollbar-track {
-  background: #1A1C23;
+  background: rgb(var(--color-surface-page));
 }
 
 .scrollbar-dark::-webkit-scrollbar-thumb {
-  background: #252830;
+  background: rgb(var(--color-surface-card));
   border-radius: 3px;
 }
 
 .scrollbar-dark::-webkit-scrollbar-thumb:hover {
-  background: #A0A3AC;
+  background: rgb(var(--color-foreground-muted));
 }

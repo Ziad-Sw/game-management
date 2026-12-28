@@ -4,20 +4,21 @@ const config: Config = {
   content: [
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
+    "./features/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
     extend: {
       colors: {
         surface: {
-          page: "#1A1C23",
-          card: "#252830",
+          page: "rgb(var(--color-surface-page) / <alpha-value>)",
+          card: "rgb(var(--color-surface-card) / <alpha-value>)",
         },
         primary: {
-          DEFAULT: "#00AEFF",
+          DEFAULT: "rgb(var(--color-primary) / <alpha-value>)",
         },
         foreground: {
-          DEFAULT: "#FFFFFF",
-          muted: "#A0A3AC",
+          DEFAULT: "rgb(var(--color-foreground) / <alpha-value>)",
+          muted: "rgb(var(--color-foreground-muted) / <alpha-value>)",
         },
       },
     },

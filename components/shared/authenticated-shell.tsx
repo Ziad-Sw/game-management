@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import Sidebar from "@/components/shared/sidebar";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { ENDPOINTS } from "@/lib/constants/endpoints";
 import type { SidebarPermissions } from "@/lib/auth/permissions";
 import type { StaffPermissions } from "@/types/database";
@@ -115,9 +116,12 @@ function AuthenticatedShellContent({
               </svg>
             </button>
 
-            <span className="text-lg font-semibold text-foreground">
-              {shopName}
-            </span>
+            <div className="flex items-center gap-3">
+              <ThemeToggle />
+              <span className="text-lg font-semibold text-foreground">
+                {shopName}
+              </span>
+            </div>
           </div>
         </header>
 

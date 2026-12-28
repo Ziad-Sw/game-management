@@ -7,6 +7,7 @@ import { ToastProvider, useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ENDPOINTS } from "@/lib/constants/endpoints";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 
 function LoginForm() {
   const { showToast } = useToast();
@@ -54,7 +55,10 @@ function LoginForm() {
   };
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center px-6 py-16">
+    <div className="relative flex flex-1 flex-col items-center justify-center px-6 py-16">
+      <div className="absolute top-4 left-4">
+        <ThemeToggle />
+      </div>
       <div className="w-full max-w-sm rounded-xl bg-surface-card p-8 border border-foreground-muted/10 shadow-xl">
         <div className="flex flex-col items-center mb-6">
           <Image src="/logo-ps.svg" alt="Game Management logo" width={56} height={56} className="h-14 w-14 mb-3" />
