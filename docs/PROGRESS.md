@@ -963,11 +963,12 @@
 3. `003_add_owner_name_to_shops.sql` — إضافة حقل اسم صاحب المحل (مطبّق)
 4. `004_add_station_counts_to_shops.sql` — إضافة حقول عدد الأجهزة/الطرابيز + pingpong_enabled (مطبّق)
 5. `005_add_pingpong_to_station_type_check.sql` — إضافة pingpong إلى constraints (مطبّق)
-6. `006_test_data.sql` *(سابقًا `007_test_data.sql`)* — بيانات اختبار (مستخدم `test_user` بدور `owner` + محطة `PS1`، بدون تغييرات schema) (مطبّق سابقًا)
-7. `007_migrate_ps_station_count_to_stations.sql` *(سابقًا `008`)* — مزامنة ps_station_count مع جدول stations (مطبّق)
-8. `008_add_duration_hours_to_sessions.sql` *(سابقًا `009`)* — إضافة duration_hours إلى sessions (مطبّق)
-9. `009_add_billing_mode_and_email.sql` *(سابقًا `010`)* — unit في pricing_rules، billing_mode في sessions، email في users (مطبّق)
-10. `010_add_deactivated_at_to_users.sql` *(سابقًا `011`)* — إضافة deactivated_at إلى users (مطبّق)
+6. `006_migrate_ps_station_count_to_stations.sql` *(سابقًا `008`)* — مزامنة ps_station_count مع جدول stations (مطبّق)
+7. `007_add_duration_hours_to_sessions.sql` *(سابقًا `009`)* — إضافة duration_hours إلى sessions (مطبّق)
+8. `008_add_billing_mode_and_email.sql` *(سابقًا `010`)* — unit في pricing_rules، billing_mode في sessions، email في users (مطبّق)
+9. `009_add_deactivated_at_to_users.sql` *(سابقًا `011`)* — إضافة deactivated_at إلى users (مطبّق)
+
+*(ملاحظة: `007_test_data.sql` / `006_test_data.sql` حُذف لاحقًا في ديسمبر 2026 لكونه بيانات اختبار فقط بدون أي تغييرات schema أو اعتماد من التطبيق.)*
 
 ### Migrations — غير مطبّقة ⚠️
 
@@ -4046,6 +4047,8 @@ session-popup: بدء (lg fullWidth)، حفظ legacy، إضافة جيمات ×2
 - **Cron Auth (`features/cleanup/lib/cleanup.ts`, `app/api/cron/cleanup/route.ts`):** إزالة تجاوز `x-vercel-cron: 1`، إلزام `Authorization: Bearer <CRON_SECRET>` بمقارنة constant-time (`timingSafeEqual`)، وتصدير `GET` و`POST` معًا للتوافق مع `vercel.json` (Vercel Cron) والخدمات الخارجية.
 - **Session Security (`lib/auth/session.ts`):** إزالة الـ fallback من `AUTH_SESSION_SECRET` إلى `SUPABASE_SERVICE_ROLE_KEY`، واستخدام مقارنة constant-time (`timingSafeEqual`) للتحقق من توقيع الجلسة.
 - **Team Authorization (`features/team/lib/team-id.ts`):** إضافة `assertPermission(userId, "manage_team")` إلى `GET /api/team/[id]`، وحصر تغيير `role` في `PUT /api/team/[id]` بدور `owner` فقط لمنع تصعيد الصلاحيات.
-- **RLS Lockdown Migration (`supabase/migrations/016_lock_down_rls.sql`):** *(سابقًا `017_lock_down_rls.sql`)* migration جديد (غير مطبّق على قاعدة الإنتاج بعد) يفعّل RLS على `billiard_game_entries` و`station_game_entries` ويزيل سياسات `mvp_allow_all_*` من الجداول الـ 9 الأصلية؛ عمليات الخادم تستمر عبر `service_role`.
-- **إعادة ترقيم ملفات الـ Migrations محليًا (`001`–`016`):** أُعيد ترقيم الملفات تسلسليًا دون تغيير بايت واحد من محتوى الـ SQL ودون حذف أي ملف (بما في ذلك `006_test_data.sql` و`015_add_demo_shop.sql`)، ودون تنفيذ أي عملية على قاعدة البيانات البعيدة. بقيت `DEMO2026` ورابط العرض الحي كما هما.
-- **استراتيجية الـ Migrations لمستودع العميل المستقبلي:** قواعد بيانات العميل ستكون جديدة وفارغة، لذلك يُستثنى `006_test_data.sql` و`015_add_demo_shop.sql` وتُعاد ترقيم الملفات المتبقية تسلسليًا (`001`–`014`) وتُدار عبر Supabase CLI من اليوم الأول.
+- **RLS Lockdown Migration (`supabase/migrations/015_lock_down_rls.sql`):** *(أُنشئ كـ `017_lock_down_rls.sql`)* migration جديد (غير مطبّق على قاعدة الإنتاج بعد) يفعّل RLS على `billiard_game_entries` و`station_game_entries` ويزيل سياسات `mvp_allow_all_*` من الجداول الـ 9 الأصلية؛ يغطي جميع الجداول الـ 11 وعمليات الخادم تستمر عبر `service_role`.
+- **حذف `006_test_data.sql` (سابقًا `007_test_data.sql`) وإعادة ترقيم التسلسل إلى `001`–`015`:** كان يحتوي فقط على صف اختبار `test_user` (بدور `owner` كامل الصلاحيات) ومحطة `PS1` بدون أي تغييرات schema أو اعتماد برمجي. أول حساب `owner` يُنشأ يدويًا عبر SQL Editor (موثق في `README.md`).
+- **تنظيف المستودع:** حذف المجلد الفارغ `scripts/` وملف السجل القديم `dev-server.log` (gitignored).
+- **الحفاظ على المشروع الأصلي:** بقيت `014_add_demo_shop.sql` (سابقًا `016_add_demo_shop.sql`) دون تغيير، وبقي تلميح `DEMO2026` ورابط العرض الحي كما هما.
+- **استراتيجية الـ Migrations لمستودع العميل المستقبلي:** قواعد بيانات العميل ستكون جديدة وفارغة، لذلك يُستثنى فقط `014_add_demo_shop.sql` وتُعاد ترقيم `015_lock_down_rls.sql` إلى `014_lock_down_rls.sql` (`001`–`014`) وتُدار عبر Supabase CLI من اليوم الأول.
