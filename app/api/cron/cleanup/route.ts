@@ -1,1 +1,1 @@
-export { POST } from "@/features/cleanup/lib/cleanup";
+export { GET, POST } from "@/features/cleanup/lib/cleanup";

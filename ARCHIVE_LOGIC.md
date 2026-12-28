@@ -213,14 +213,12 @@ for (let i = 0; i < 30; i++) {
 
 ## 5. ماذا يحدث بعد 30 يومًا؟
 
-### الوضع الحالي (قبل بناء الحذف التلقائي)
+### الوضع الحالي (تم بناء المهمة المجدولة)
 
-المهمة المجدولة (scheduled job) للحذف **لم تُبنَ بعد**. هذا يعني:
-
-- جميع الورديات — حتى القديمة — تبقى في قاعدة البيانات
-- الاستعلام (`GET /api/archive/shifts`) يستخدم `opened_at >= NOW() - INTERVAL '30 days'`
-- الورديات التي مضى على فتحها أكثر من 30 يومًا **لا تظهر** في الأرشيف (لأنها خارج نطاق الاستعلام، وليس لأنها حُذفت)
-- شريط المعلومات يعرض رسالة توضح المنطق المستقبلي
+تم بناء نقطة النهاية `/api/cron/cleanup` (`GET` و`POST`) في `features/cleanup/lib/cleanup.ts` و`features/cleanup/lib/archive-cleanup.ts` ومربوطة بـ `vercel.json` (`0 3 * * *`).
+- تتحقق من `Authorization: Bearer <CRON_SECRET>` بمقارنة constant-time.
+- عند ضبط `CRON_DRY_RUN=true` تعمل بوضع المحاكاة فقط دون حذف أي بيانات.
+- عند ضبط `CRON_DRY_RUN=false` تحذف الورديات المقفولة الأقدم من 30 يومًا (`closed_at`) والبيانات المرتبطة بها والمنتجات اليتيمة والمستخدمين المعطَّلين الأقدم من 30 يومًا.
 
 ### بعد بناء الحذف التلقائي (Feature 8 — Scheduled Job)
 
@@ -327,9 +325,10 @@ CalendarGrid تعرض شبكة 6×5
 
 ## المرجع
 
-- `components/archive/calendar-grid.tsx` — مكون العرض (شبكة الأرقام + اختيار اليوم + قائمة الورديات)
-- `app/archive/page.tsx` — صفحة الأرشيف الرئيسية (جلب البيانات + تمريرها للمكون)
-- `app/archive/[id]/page.tsx` — صفحة تفاصيل وردية محددة
-- `app/api/archive/shifts/route.ts` — API جلب الورديات
-- `types/archive.ts` — أنواع البيانات المستخدمة
-- `BRD_PS_System.md` (Feature 8) — وصف المتطلبات الأصلي
+- `features/archive/components/calendar-grid.tsx` — مكون العرض (شبكة الأرقام + اختيار اليوم + قائمة الورديات)
+- `features/archive/components/archive-page.tsx` و `app/archive/page.tsx` — صفحة الأرشيف الرئيسية
+- `features/archive/components/archive-detail-page.tsx` و `app/archive/[id]/page.tsx` — صفحة تفاصيل وردية محددة
+- `features/archive/lib/archive-shifts.ts` و `app/api/archive/shifts/route.ts` — API جلب الورديات
+- `features/archive/types.ts` — أنواع البيانات المستخدمة
+- `features/cleanup/lib/archive-cleanup.ts` و `features/cleanup/lib/cleanup.ts` — مهمة التنظيف المجدولة
+- `docs/BRD_PS_System.md` (Feature 8) — وصف المتطلبات الأصلي

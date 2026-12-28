@@ -18,6 +18,12 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const userId = await getUserIdFromRequest();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    await assertPermission(userId, "manage_team");
+
     const { id } = await params;
 
     const supabase = createAdminClient();
@@ -38,6 +44,9 @@ export async function GET(
 
     return NextResponse.json({ user });
   } catch (err) {
+    if (err instanceof PermissionError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     console.error("Error fetching user:", err);
     return NextResponse.json(
       { error: "Internal server error" },
@@ -177,6 +186,23 @@ export async function PUT(
           { status: 400 }
         );
       }
+
+      const { data: actor } = await supabase
+        .from("users")
+        .select("role")
+        .eq("id", userId)
+        .eq("shop_id", shopId)
+        .eq("is_active", true)
+        .limit(1)
+        .maybeSingle();
+
+      if (!actor || actor.role !== "owner") {
+        return NextResponse.json(
+          { error: "تغيير الدور مسموح لصاحب المحل فقط." },
+          { status: 403 }
+        );
+      }
+
       update.role = body.role;
     }
 

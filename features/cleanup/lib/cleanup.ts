@@ -1,36 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { runCleanup } from "@/features/cleanup/lib/archive-cleanup";
+import { timingSafeEqual } from "@/lib/auth/session";
 
-export async function POST(request: NextRequest) {
+async function handleCleanup(request: NextRequest) {
   try {
-    const isVercelCron = request.headers.get("x-vercel-cron") === "1";
     const authHeader = request.headers.get("authorization");
     const expectedSecret = process.env.CRON_SECRET;
 
-    if (!isVercelCron) {
-      if (!expectedSecret) {
-        console.error("[cleanup] CRON_SECRET is not configured on the server.");
-        return NextResponse.json(
-          { error: "Server configuration error: CRON_SECRET not set." },
-          { status: 500 }
-        );
-      }
+    if (!expectedSecret || expectedSecret.trim().length === 0) {
+      console.error("[cleanup] CRON_SECRET is not configured on the server.");
+      return NextResponse.json(
+        { error: "Server configuration error: CRON_SECRET not set." },
+        { status: 500 }
+      );
+    }
 
-      if (!authHeader || !authHeader.startsWith("Bearer ")) {
-        return NextResponse.json(
-          { error: "Unauthorized: missing or invalid Authorization header." },
-          { status: 401 }
-        );
-      }
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return NextResponse.json(
+        { error: "Unauthorized: missing or invalid Authorization header." },
+        { status: 401 }
+      );
+    }
 
-      const token = authHeader.slice(7);
-      if (token !== expectedSecret) {
-        return NextResponse.json(
-          { error: "Unauthorized: invalid token." },
-          { status: 401 }
-        );
-      }
+    const token = authHeader.slice(7);
+    if (!timingSafeEqual(token, expectedSecret)) {
+      return NextResponse.json(
+        { error: "Unauthorized: invalid token." },
+        { status: 401 }
+      );
     }
 
     const dryRun = process.env.CRON_DRY_RUN === "true";
@@ -53,4 +51,12 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+export async function GET(request: NextRequest) {
+  return handleCleanup(request);
+}
+
+export async function POST(request: NextRequest) {
+  return handleCleanup(request);
 }

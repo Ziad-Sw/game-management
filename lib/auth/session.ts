@@ -19,16 +19,29 @@ export interface CreateSessionInput {
 }
 
 function getSessionSecret() {
-  const secret =
-    process.env.AUTH_SESSION_SECRET ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secret = process.env.AUTH_SESSION_SECRET;
 
-  if (!secret) {
+  if (!secret || secret.trim().length === 0) {
     throw new Error(
-      "Missing AUTH_SESSION_SECRET or SUPABASE_SERVICE_ROLE_KEY for session signing"
+      "Missing AUTH_SESSION_SECRET environment variable for session signing"
     );
   }
 
   return secret;
+}
+
+export function timingSafeEqual(a: string, b: string): boolean {
+  const encoder = new TextEncoder();
+  const aBytes = encoder.encode(a);
+  const bBytes = encoder.encode(b);
+  const maxLen = Math.max(aBytes.length, bBytes.length);
+  let diff = aBytes.length ^ bBytes.length;
+
+  for (let i = 0; i < maxLen; i++) {
+    diff |= (aBytes[i] ?? 0) ^ (bBytes[i] ?? 0);
+  }
+
+  return diff === 0;
 }
 
 function base64UrlEncodeBytes(bytes: Uint8Array) {
@@ -105,7 +118,7 @@ export async function verifySessionCookieValue(
   const [encodedPayload, signature] = parts;
   try {
     const expectedSignature = await createSignature(encodedPayload);
-    if (expectedSignature !== signature) {
+    if (!timingSafeEqual(expectedSignature, signature)) {
       return null;
     }
 

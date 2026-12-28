@@ -293,11 +293,11 @@ ps-shop-system/
 
 ### آلية التشغيل
 
-نقطة النهاية: `POST /api/cron/cleanup`
+نقطة النهاية: `GET /api/cron/cleanup` أو `POST /api/cron/cleanup` (كلاهما ينفذ نفس المعالج؛ Vercel Cron يرسل `GET` يوميًا حسب `vercel.json`، والخدمات الخارجية يمكنها إرسال `POST` أو `GET`).
 
 | الرأس (Header) | القيمة | الشرح |
 |---|---|---|
-| `Authorization` | `Bearer <CRON_SECRET>` | رمز سري مُشترَك بين السيرفر الخارجي والنظام لمنع الوصول غير المصرَّح به |
+| `Authorization` | `Bearer <CRON_SECRET>` | رمز سري مُشترَك يُتحقق منه بمقارنة constant-time (`timingSafeEqual`) لمنع الوصول غير المصرَّح به — **لا يوجد bypass عبر `x-vercel-cron`** |
 
 **المتغيرات البيئية المطلوبة:**
 
@@ -345,7 +345,7 @@ curl -X POST https://your-domain.vercel.app/api/cron/cleanup \
 
 التردد الموصى به: **مرة واحدة يوميًا** (مثلاً كل يوم في منتصف الليل بتوقيت القاهرة).
 
-**الملفات المتوقعة:** `lib/cleanup/archive-cleanup.ts`، `app/api/cron/cleanup/route.ts`
+**الملفات الفعلية:** `features/cleanup/lib/archive-cleanup.ts`، `features/cleanup/lib/cleanup.ts`، `app/api/cron/cleanup/route.ts`، `vercel.json`
 
 ---
 
