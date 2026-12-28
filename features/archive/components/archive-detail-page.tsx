@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import AuthenticatedShell from "@/components/shared/authenticated-shell";
 import { formatCurrency, formatCount } from "@/lib/format/number";
@@ -23,7 +23,7 @@ async function getCurrentUser() {
   const supabase = createAdminClient();
   const { data: user } = await supabase
     .from("users")
-    .select("id, login_id, display_name, role, shop_id")
+    .select("id, login_id, display_name, role, shop_id, permissions")
     .eq("id", session.user_id)
     .limit(1)
     .maybeSingle();
@@ -185,13 +185,19 @@ export default async function ShiftDetailPage({
 }) {
   const { id } = await params;
   const user = await getCurrentUser();
-  const shopName = user ? await getShopName(user.shop_id) : "المحل";
-  const ownerName = user ? await getOwnerName(user.shop_id) : null;
-  const shift = user ? await getShiftDetail(user.shop_id, id) : null;
-
   if (!user) {
     return <div>Error loading shift detail</div>;
   }
+
+  const canViewArchive =
+    user.role === "owner" || user.permissions?.view_archive === true;
+  if (!canViewArchive) {
+    redirect("/?denied=1");
+  }
+
+  const shopName = await getShopName(user.shop_id);
+  const ownerName = await getOwnerName(user.shop_id);
+  const shift = await getShiftDetail(user.shop_id, id);
 
   if (!shift) {
     notFound();

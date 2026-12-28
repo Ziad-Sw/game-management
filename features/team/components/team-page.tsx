@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 import AuthenticatedShell from "@/components/shared/authenticated-shell";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -22,7 +23,7 @@ async function getCurrentUser() {
   const supabase = createAdminClient();
   const { data: user } = await supabase
     .from("users")
-    .select("id, login_id, display_name, role, shop_id")
+    .select("id, login_id, display_name, role, shop_id, permissions")
     .eq("id", session.user_id)
     .limit(1)
     .maybeSingle();
@@ -68,14 +69,20 @@ async function getTeamMembers(shopId: string) {
 
 export default async function TeamSettingsPage() {
   const user = await getCurrentUser();
-  const userPerms = user ? await getUserPermissions(user.id) : null;
-  const shopName = user ? await getShopName(user.shop_id) : "المحل";
-  const ownerName = user ? await getOwnerName(user.shop_id) : null;
-  const teamMembers = user ? await getTeamMembers(user.shop_id) : [];
-
   if (!user) {
     return <div>Error loading settings</div>;
   }
+
+  const userPerms = await getUserPermissions(user.id);
+  const canManageSettings =
+    userPerms?.role === "owner" || userPerms?.permissions?.manage_settings === true;
+  if (!canManageSettings) {
+    redirect("/?denied=1");
+  }
+
+  const shopName = await getShopName(user.shop_id);
+  const ownerName = await getOwnerName(user.shop_id);
+  const teamMembers = await getTeamMembers(user.shop_id);
 
   return (
     <AuthenticatedShell user={user} shopName={shopName} ownerName={ownerName}>
@@ -87,7 +94,7 @@ export default async function TeamSettingsPage() {
 
         <TeamManagementForm
           initialTeamMembers={teamMembers}
-          canEdit={userPerms?.role === "owner" || userPerms?.permissions?.manage_team === true}
+          canEdit={canManageSettings}
         />
       </div>
     </AuthenticatedShell>

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getShopIdFromRequest } from "@/lib/auth/require-shop";
+import { assertPermission, getUserIdFromRequest, PermissionError } from "@/lib/auth/permissions";
 
 export async function DELETE(request: NextRequest) {
   try {
@@ -9,6 +10,12 @@ export async function DELETE(request: NextRequest) {
     if (!shopId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const userId = await getUserIdFromRequest();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    await assertPermission(userId, "manage_sessions");
 
     const { searchParams } = new URL(request.url);
     const entryId = searchParams.get("entry_id");
@@ -66,6 +73,9 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (err) {
+    if (err instanceof PermissionError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     console.error("Error removing game entry:", err);
     return NextResponse.json(
       { error: "Internal server error" },

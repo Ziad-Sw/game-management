@@ -33,7 +33,7 @@ export async function PUT(
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    await assertPermission(userId, "manage_settings");
+    await assertPermission(userId, "manage_expenses");
 
     const { id } = await params;
     const body = await request.json();
@@ -149,7 +149,7 @@ export async function DELETE(
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    await assertPermission(userId, "manage_settings");
+    await assertPermission(userId, "manage_expenses");
 
     const { id } = await params;
 

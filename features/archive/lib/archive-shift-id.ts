@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getShopIdFromRequest } from "@/lib/auth/require-shop";
+import { assertPermission, getUserIdFromRequest, PermissionError } from "@/lib/auth/permissions";
 import type { ArchiveShift, ArchiveShiftRow } from "@/features/archive/types";
 
 export async function GET(
@@ -13,6 +14,12 @@ export async function GET(
     if (!shopId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const userId = await getUserIdFromRequest();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    await assertPermission(userId, "view_archive");
 
     const { id } = await params;
 
@@ -91,6 +98,9 @@ export async function GET(
 
     return NextResponse.json({ shift });
   } catch (err) {
+    if (err instanceof PermissionError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     console.error("Error in GET /api/archive/shifts/[id]:", err);
     return NextResponse.json(
       { error: "Internal server error" },

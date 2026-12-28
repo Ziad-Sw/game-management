@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 import AuthenticatedShell from "@/components/shared/authenticated-shell";
 import CalendarGrid from "@/features/archive/components/calendar-grid";
@@ -20,7 +21,7 @@ async function getCurrentUser() {
   const supabase = createAdminClient();
   const { data: user } = await supabase
     .from("users")
-    .select("id, login_id, display_name, role, shop_id")
+    .select("id, login_id, display_name, role, shop_id, permissions")
     .eq("id", session.user_id)
     .limit(1)
     .maybeSingle();
@@ -132,13 +133,19 @@ async function getArchiveShifts(shopId: string): Promise<ArchiveShift[]> {
 
 export default async function ArchivePage() {
   const user = await getCurrentUser();
-  const shopName = user ? await getShopName(user.shop_id) : "المحل";
-  const ownerName = user ? await getOwnerName(user.shop_id) : null;
-  const shifts = user ? await getArchiveShifts(user.shop_id) : [];
-
   if (!user) {
     return <div>Error loading archive</div>;
   }
+
+  const canViewArchive =
+    user.role === "owner" || user.permissions?.view_archive === true;
+  if (!canViewArchive) {
+    redirect("/?denied=1");
+  }
+
+  const shopName = await getShopName(user.shop_id);
+  const ownerName = await getOwnerName(user.shop_id);
+  const shifts = await getArchiveShifts(user.shop_id);
 
   return (
     <AuthenticatedShell user={user} shopName={shopName} ownerName={ownerName}>

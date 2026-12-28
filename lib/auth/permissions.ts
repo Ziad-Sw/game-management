@@ -5,6 +5,26 @@ import type { StaffPermissions } from "@/types/database";
 
 export type StaffPermissionKey = keyof StaffPermissions;
 
+export interface SidebarPermissions {
+  settings: boolean;
+  archive: boolean;
+  expenses: boolean;
+}
+
+export function toSidebarPermissions(
+  role: string,
+  permissions?: Partial<StaffPermissions> | null
+): SidebarPermissions {
+  if (role === "owner") {
+    return { settings: true, archive: true, expenses: true };
+  }
+  return {
+    settings: permissions?.manage_settings === true,
+    archive: permissions?.view_archive === true,
+    expenses: permissions?.manage_expenses === true,
+  };
+}
+
 export class PermissionError extends Error {
   constructor(
     message: string,
@@ -45,8 +65,8 @@ export async function assertPermission(
   if (user.role === "owner") return;
 
   if (user.role === "staff") {
-    const perms = user.permissions as StaffPermissions;
-    if (!perms[permission]) {
+    const perms = user.permissions as Partial<StaffPermissions> | null;
+    if (perms?.[permission] !== true) {
       throw new PermissionError("ليس لديك صلاحية لهذا الإجراء", 403);
     }
     return;

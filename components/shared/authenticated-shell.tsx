@@ -1,15 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import Sidebar from "@/components/shared/sidebar";
 import { ENDPOINTS } from "@/lib/constants/endpoints";
+import type { SidebarPermissions } from "@/lib/auth/permissions";
+import type { StaffPermissions } from "@/types/database";
+
+const DENIED_MESSAGE = "ليس لديك صلاحية للوصول إلى هذه الميزة";
 
 interface AuthenticatedUser {
   login_id: string;
   display_name: string | null;
   role: "owner" | "staff";
+  permissions?: Partial<StaffPermissions> | null;
+}
+
+function resolveSidebarPermissions(user: AuthenticatedUser | null): SidebarPermissions {
+  if (user?.role === "owner") {
+    return { settings: true, archive: true, expenses: true };
+  }
+  return {
+    settings: user?.permissions?.manage_settings === true,
+    archive: user?.permissions?.view_archive === true,
+    expenses: user?.permissions?.manage_expenses === true,
+  };
 }
 
 interface AuthenticatedShellProps {
@@ -28,6 +44,23 @@ function AuthenticatedShellContent({
   const { showToast } = useToast();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const sidebarPermissions = resolveSidebarPermissions(user);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("denied") === "1") {
+      showToast("warning", DENIED_MESSAGE);
+      params.delete("denied");
+      const query = params.toString();
+      const nextUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname;
+      window.history.replaceState({}, "", nextUrl);
+    }
+  }, [showToast]);
+
+  const handleDeniedClick = () => {
+    setIsSidebarOpen(false);
+    showToast("warning", DENIED_MESSAGE);
+  };
 
   const handleLogoutClick = () => {
     setShowLogoutConfirm(true);
@@ -95,6 +128,8 @@ function AuthenticatedShellContent({
           user={user}
           shopName={shopName}
           ownerName={ownerName}
+          permissions={sidebarPermissions}
+          onDeniedClick={handleDeniedClick}
           onLogoutClick={handleLogoutClick}
         />
 

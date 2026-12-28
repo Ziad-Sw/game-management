@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getShopIdFromRequest } from "@/lib/auth/require-shop";
+import { assertPermission, getUserIdFromRequest, PermissionError } from "@/lib/auth/permissions";
 
 /**
  * DELETE /api/sessions/remove-product — removes a sale item from an active session
@@ -13,6 +14,12 @@ export async function DELETE(request: NextRequest) {
     if (!shopId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const userId = await getUserIdFromRequest();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    await assertPermission(userId, "record_sales");
 
     const { searchParams } = new URL(request.url);
     const saleItemId = searchParams.get("sale_item_id");
@@ -72,6 +79,9 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (err) {
+    if (err instanceof PermissionError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     console.error("Error removing product from session:", err);
     return NextResponse.json(
       { error: "Internal server error" },

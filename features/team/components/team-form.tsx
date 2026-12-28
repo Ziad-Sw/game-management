@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { User, StaffPermissions } from "@/types/database";
+import { DEFAULT_STAFF_PERMISSIONS, type User, type StaffPermissions } from "@/types/database";
 import { useToast } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -17,13 +17,14 @@ interface TeamManagementFormProps {
   canEdit?: boolean;
 }
 
-const PERMISSION_LABELS: Record<keyof StaffPermissions, string> = {
-  manage_sessions: "تشغيل الجلسات",
-  manage_shifts: "إدارة الورديات",
-  record_sales: "تسجيل المبيعات",
-  manage_settings: "تعديل الإعدادات",
-  manage_team: "إدارة الفريق",
-};
+const PERMISSION_OPTIONS = [
+  { key: "manage_settings", label: "الإعدادات" },
+  { key: "view_archive", label: "أرشيف الورديات" },
+  { key: "manage_expenses", label: "المصاريف" },
+] as const;
+
+type EditablePermissionKey = (typeof PERMISSION_OPTIONS)[number]["key"];
+type EditablePermissions = Record<EditablePermissionKey, boolean>;
 
 export default function TeamManagementForm({
   initialTeamMembers,
@@ -37,7 +38,7 @@ export default function TeamManagementForm({
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editLoginId, setEditLoginId] = useState("");
   const [editDisplayName, setEditDisplayName] = useState("");
-  const [editPermissions, setEditPermissions] = useState<StaffPermissions | null>(null);
+  const [editPermissions, setEditPermissions] = useState<EditablePermissions | null>(null);
   const [editEmail, setEditEmail] = useState("");
   const [deleteConfirmUserId, setDeleteConfirmUserId] = useState<string | null>(
     null
@@ -99,7 +100,11 @@ export default function TeamManagementForm({
     setEditLoginId(member.login_id);
     setEditDisplayName(member.display_name);
     setEditEmail(member.email || "");
-    setEditPermissions({ ...member.permissions });
+    setEditPermissions({
+      manage_settings: member.permissions?.manage_settings === true,
+      view_archive: member.permissions?.view_archive === true,
+      manage_expenses: member.permissions?.manage_expenses === true,
+    });
   };
 
   const cancelEditing = () => {
@@ -135,6 +140,13 @@ export default function TeamManagementForm({
         cancelEditing();
       },
       action: async (): Promise<{ user: User }> => {
+        const fullPermissions: StaffPermissions = {
+          ...DEFAULT_STAFF_PERMISSIONS,
+          manage_settings: editPermissions.manage_settings,
+          manage_team: editPermissions.manage_settings,
+          view_archive: editPermissions.view_archive,
+          manage_expenses: editPermissions.manage_expenses,
+        };
         const response = await fetch(ENDPOINTS.team.byId(editingUserId), {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -142,7 +154,7 @@ export default function TeamManagementForm({
             login_id: editLoginId.trim(),
             display_name: editDisplayName.trim(),
             email: editEmail.trim() || undefined,
-            permissions: editPermissions,
+            permissions: fullPermissions,
           }),
         });
 
@@ -278,7 +290,7 @@ export default function TeamManagementForm({
                         الصلاحيات
                       </label>
                       <div className="space-y-2">
-                        {(Object.keys(PERMISSION_LABELS) as (keyof StaffPermissions)[]).map((key) => (
+                        {PERMISSION_OPTIONS.map(({ key, label }) => (
                           <label
                             key={key}
                             className="flex items-center gap-3 cursor-pointer"
@@ -297,7 +309,7 @@ export default function TeamManagementForm({
                               className="h-5 w-5 rounded border-foreground-muted/30 bg-surface-page text-primary focus:ring-primary/30 disabled:opacity-50"
                             />
                             <span className="text-sm text-foreground">
-                              {PERMISSION_LABELS[key]}
+                              {label}
                             </span>
                           </label>
                         ))}

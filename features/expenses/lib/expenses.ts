@@ -16,7 +16,7 @@ export async function GET() {
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    await assertPermission(userId, "manage_settings");
+    await assertPermission(userId, "manage_expenses");
 
     const supabase = createAdminClient();
     const { data, error } = await supabase
@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    await assertPermission(userId, "manage_settings");
+    await assertPermission(userId, "manage_expenses");
 
     const body = await request.json();
     const { description, amount, category, expense_date } = body ?? {};

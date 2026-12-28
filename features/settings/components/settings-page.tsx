@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 import AuthenticatedShell from "@/components/shared/authenticated-shell";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -25,7 +26,7 @@ async function getCurrentUser() {
   const supabase = createAdminClient();
   const { data: user, error } = await supabase
     .from("users")
-    .select("id, login_id, display_name, role, shop_id")
+    .select("id, login_id, display_name, role, shop_id, permissions")
     .eq("id", session.user_id)
     .limit(1)
     .maybeSingle();
@@ -87,20 +88,23 @@ async function getOwnerName(shopId: string) {
 
 export default async function SettingsPage() {
   const user = await getCurrentUser();
-  const shopData = user ? await getShopData(user.shop_id) : null;
-  const shopName = user ? await getShopName(user.shop_id) : "المحل";
-  const ownerName = user ? await getOwnerName(user.shop_id) : null;
-
   if (!user) {
     return <div>خطأ: لم يتم العثور على المستخدم. يرجى تسجيل الدخول.</div>;
   }
 
+  const userPerms = await getUserPermissions(user.id);
+  const canEdit = userPerms?.role === "owner" || userPerms?.permissions?.manage_settings === true;
+  if (!canEdit) {
+    redirect("/?denied=1");
+  }
+
+  const shopData = await getShopData(user.shop_id);
+  const shopName = await getShopName(user.shop_id);
+  const ownerName = await getOwnerName(user.shop_id);
+
   if (!shopData) {
     return <div>خطأ: لم يتم العثور على بيانات المحل. يرجى التواصل مع الدعم.</div>;
   }
-
-  const userPerms = await getUserPermissions(user.id);
-  const canEdit = userPerms?.role === "owner" || userPerms?.permissions?.manage_settings === true;
 
   return (
     <AuthenticatedShell user={user} shopName={shopName} ownerName={ownerName}>

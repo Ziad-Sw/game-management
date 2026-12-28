@@ -10,6 +10,12 @@ interface SidebarUser {
   role: "owner" | "staff";
 }
 
+interface SidebarPermissions {
+  settings: boolean;
+  archive: boolean;
+  expenses: boolean;
+}
+
 interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
@@ -17,6 +23,8 @@ interface SidebarProps {
   user: SidebarUser | null;
   shopName: string;
   ownerName: string | null;
+  permissions: SidebarPermissions;
+  onDeniedClick: () => void;
   onLogoutClick: () => void;
 }
 
@@ -76,6 +84,8 @@ export default function Sidebar({
   user,
   shopName,
   ownerName,
+  permissions,
+  onDeniedClick,
   onLogoutClick,
 }: SidebarProps) {
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -118,6 +128,19 @@ export default function Sidebar({
 
   const iconBtnClass =
     "flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-foreground transition-colors hover:bg-primary/10";
+  const iconBtnDisabledClass =
+    "flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-foreground-muted opacity-40 cursor-not-allowed";
+  const navLinkClass =
+    "flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-primary/10";
+  const navLinkDisabledClass =
+    "flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-foreground-muted opacity-40 cursor-not-allowed";
+
+  const navItems = [
+    { href: "/", label: "الرئيسية", allowed: true, icon: <HomeIcon /> },
+    { href: "/settings", label: "الإعدادات", allowed: permissions.settings, icon: <SettingsIcon /> },
+    { href: "/archive", label: "أرشيف الورديات", allowed: permissions.archive, icon: <ArchiveIcon /> },
+    { href: "/expenses", label: "المصاريف", allowed: permissions.expenses, icon: <ExpensesIcon /> },
+  ];
 
   return (
     <>
@@ -132,18 +155,24 @@ export default function Sidebar({
             >
               <PanelLeft size={20} />
             </button>
-            <Link href="/" title="الرئيسية" className={iconBtnClass}>
-              <HomeIcon />
-            </Link>
-            <Link href="/settings" title="الإعدادات" className={iconBtnClass}>
-              <SettingsIcon />
-            </Link>
-            <Link href="/archive" title="أرشيف الورديات" className={iconBtnClass}>
-              <ArchiveIcon />
-            </Link>
-            <Link href="/expenses" title="المصاريف" className={iconBtnClass}>
-              <ExpensesIcon />
-            </Link>
+            {navItems.map((item) =>
+              item.allowed ? (
+                <Link key={item.href} href={item.href} title={item.label} className={iconBtnClass}>
+                  {item.icon}
+                </Link>
+              ) : (
+                <button
+                  key={item.href}
+                  type="button"
+                  title={item.label}
+                  aria-disabled="true"
+                  onClick={onDeniedClick}
+                  className={iconBtnDisabledClass}
+                >
+                  {item.icon}
+                </button>
+              )
+            )}
           </div>
           <div className="flex-1" />
           <button
@@ -198,38 +227,30 @@ export default function Sidebar({
             >
               <PanelLeft size={20} />
             </button>
-            <Link
-              href="/"
-              onClick={onClose}
-              className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-primary/10"
-            >
-              <HomeIcon />
-              <span>الرئيسية</span>
-            </Link>
-            <Link
-              href="/settings"
-              onClick={onClose}
-              className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-primary/10"
-            >
-              <SettingsIcon />
-              <span>الإعدادات</span>
-            </Link>
-            <Link
-              href="/archive"
-              onClick={onClose}
-              className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-primary/10"
-            >
-              <ArchiveIcon />
-              <span>أرشيف الورديات</span>
-            </Link>
-            <Link
-              href="/expenses"
-              onClick={onClose}
-              className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-primary/10"
-            >
-              <ExpensesIcon />
-              <span>المصاريف</span>
-            </Link>
+            {navItems.map((item) =>
+              item.allowed ? (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onClose}
+                  className={navLinkClass}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </Link>
+              ) : (
+                <button
+                  key={item.href}
+                  type="button"
+                  aria-disabled="true"
+                  onClick={onDeniedClick}
+                  className={navLinkDisabledClass}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              )
+            )}
           </div>
         </nav>
 

@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    await assertPermission(userId, "manage_team");
+    await assertPermission(userId, "manage_settings");
 
     const body = await request.json();
     const { email, display_name } = body ?? {};

@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 import AuthenticatedShell from "@/components/shared/authenticated-shell";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -26,7 +27,7 @@ async function getCurrentUser() {
   const supabase = createAdminClient();
   const { data: user, error } = await supabase
     .from("users")
-    .select("id, login_id, display_name, role, shop_id")
+    .select("id, login_id, display_name, role, shop_id, permissions")
     .eq("id", session.user_id)
     .limit(1)
     .maybeSingle();
@@ -103,13 +104,22 @@ async function getPricingRules(shopId: string) {
 
 export default async function BilliardSettingsPage() {
   const user = await getCurrentUser();
-  const userPerms = user ? await getUserPermissions(user.id) : null;
-  const shopData = user ? await getShopData(user.shop_id) : null;
-  const shopName = user ? await getShopName(user.shop_id) : "المحل";
-  const ownerName = user ? await getOwnerName(user.shop_id) : null;
-  const pricingRules = user ? await getPricingRules(user.shop_id) : [];
+  if (!user) {
+    return <div>Error loading settings</div>;
+  }
 
-  if (!user || !shopData) {
+  const userPerms = await getUserPermissions(user.id);
+  const canEdit = userPerms?.role === "owner" || userPerms?.permissions?.manage_settings === true;
+  if (!canEdit) {
+    redirect("/?denied=1");
+  }
+
+  const shopData = await getShopData(user.shop_id);
+  const shopName = await getShopName(user.shop_id);
+  const ownerName = await getOwnerName(user.shop_id);
+  const pricingRules = await getPricingRules(user.shop_id);
+
+  if (!shopData) {
     return <div>Error loading settings</div>;
   }
 
@@ -125,7 +135,7 @@ export default async function BilliardSettingsPage() {
           initialBilliardEnabled={shopData.billiard_enabled}
           initialPricingRules={pricingRules}
           initialTableCount={shopData.billiard_table_count || 0}
-          canEdit={userPerms?.role === "owner" || userPerms?.permissions?.manage_settings === true}
+          canEdit={canEdit}
         />
       </div>
     </AuthenticatedShell>

@@ -22,7 +22,7 @@ export async function GET(
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    await assertPermission(userId, "manage_team");
+    await assertPermission(userId, "manage_settings");
 
     const { id } = await params;
 
@@ -73,7 +73,7 @@ export async function PUT(
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    await assertPermission(userId, "manage_team");
+    await assertPermission(userId, "manage_settings");
 
     const { id } = await params;
     const body = await request.json();
@@ -207,14 +207,23 @@ export async function PUT(
     }
 
     if (body.permissions !== undefined) {
-      const perms = body.permissions as StaffPermissions;
-      if (typeof perms !== "object" || perms === null) {
+      if (typeof body.permissions !== "object" || body.permissions === null || Array.isArray(body.permissions)) {
         return NextResponse.json(
           { error: "الصلاحيات غير صالحة." },
           { status: 400 }
         );
       }
-      update.permissions = perms;
+      const raw = body.permissions as Record<string, unknown>;
+      const manageSettings = raw.manage_settings === true;
+      update.permissions = {
+        manage_sessions: raw.manage_sessions !== false,
+        manage_shifts: raw.manage_shifts !== false,
+        record_sales: raw.record_sales !== false,
+        manage_settings: manageSettings,
+        manage_team: manageSettings,
+        view_archive: raw.view_archive === true,
+        manage_expenses: raw.manage_expenses === true,
+      };
     }
 
     if (Object.keys(update).length === 0) {
@@ -270,7 +279,7 @@ export async function DELETE(
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    await assertPermission(userId, "manage_team");
+    await assertPermission(userId, "manage_settings");
 
     const { id } = await params;
 

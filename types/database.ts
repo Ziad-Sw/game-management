@@ -32,6 +32,8 @@ export interface StaffPermissions {
   record_sales: boolean;
   manage_settings: boolean;
   manage_team: boolean;
+  view_archive: boolean;
+  manage_expenses: boolean;
 }
 
 export interface Database {
@@ -629,6 +631,8 @@ export const OWNER_PERMISSIONS: StaffPermissions = {
   record_sales: true,
   manage_settings: true,
   manage_team: true,
+  view_archive: true,
+  manage_expenses: true,
 };
 
 export const DEFAULT_STAFF_PERMISSIONS: StaffPermissions = {
@@ -637,4 +641,6 @@ export const DEFAULT_STAFF_PERMISSIONS: StaffPermissions = {
   record_sales: true,
   manage_settings: false,
   manage_team: false,
+  view_archive: false,
+  manage_expenses: false,
 };

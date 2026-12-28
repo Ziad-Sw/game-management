@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 import AuthenticatedShell from "@/components/shared/authenticated-shell";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -9,7 +10,6 @@ import {
 import { getUserPermissions } from "@/lib/auth/permissions";
 import type { Database } from "@/types";
 import ExpensesList from "@/features/expenses/components/expenses-list";
-import { EmptyState } from "@/components/ui/empty-state";
 
 async function getCurrentUser() {
   const cookieStore = await cookies();
@@ -23,7 +23,7 @@ async function getCurrentUser() {
   const supabase = createAdminClient();
   const { data: user } = await supabase
     .from("users")
-    .select("id, login_id, display_name, role, shop_id")
+    .select("id, login_id, display_name, role, shop_id, permissions")
     .eq("id", session.user_id)
     .limit(1)
     .maybeSingle();
@@ -105,15 +105,20 @@ async function getExpenses(shopId: string) {
 
 export default async function ExpensesPage() {
   const user = await getCurrentUser();
-  const userPerms = user ? await getUserPermissions(user.id) : null;
-  const shopName = user ? await getShopName(user.shop_id) : "المحل";
-  const ownerName = user ? await getOwnerName(user.shop_id) : null;
-  const canManageSettings = userPerms?.role === "owner" || userPerms?.permissions?.manage_settings === true;
-  const expenses = user && canManageSettings ? await getExpenses(user.shop_id) : [];
-
   if (!user) {
     return <div>Error loading page</div>;
   }
+
+  const userPerms = await getUserPermissions(user.id);
+  const canManageExpenses =
+    userPerms?.role === "owner" || userPerms?.permissions?.manage_expenses === true;
+  if (!canManageExpenses) {
+    redirect("/?denied=1");
+  }
+
+  const shopName = await getShopName(user.shop_id);
+  const ownerName = await getOwnerName(user.shop_id);
+  const expenses = await getExpenses(user.shop_id);
 
   return (
     <AuthenticatedShell user={user} shopName={shopName} ownerName={ownerName}>
@@ -123,11 +128,7 @@ export default async function ExpensesPage() {
           <p className="mt-2 text-foreground-muted">تسجيل ومتابعة مصاريف المحل اليومية</p>
         </div>
 
-        {!canManageSettings ? (
-          <EmptyState message="ليس لديك صلاحية لعرض المصاريف." />
-        ) : (
-          <ExpensesList initialExpenses={expenses} canEdit={canManageSettings} />
-        )}
+        <ExpensesList initialExpenses={expenses} canEdit={canManageExpenses} />
       </div>
     </AuthenticatedShell>
   );
